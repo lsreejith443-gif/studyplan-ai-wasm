@@ -1,0 +1,12 @@
+# Large local model weights (exceeds GitHub's 100 MB file limit).
+# When running locally, copy qwen-int8.onnx into models/qwen-int8.onnx.
+# If absent, qwen-worker.js automatically fetches it from Hugging Face.
+models/*.onnx
+models/*.bin
+models/*.safetensors
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

@@ -1,0 +1,41 @@
+PROPRIETARY LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 lsreejith443-gif. All rights reserved.
+
+This software, source code, design, architecture, interface, documentation,
+and all associated files ("the Work") are the exclusive intellectual property
+of the copyright holder (lsreejith443-gif).
+
+Notice of Restrictions:
+1. NO COPYING OR REDISTRIBUTION: You may not copy, reproduce, duplicate,
+   mirror, publish, distribute, upload, or share any portion of the Work,
+   in source or compiled form, without the explicit prior written permission
+   of the copyright holder.
+2. NO MODIFICATION OR DERIVATIVE WORKS: You may not modify, adapt, translate,
+   fork for redistribution, reverse engineer, or create derivative works based
+   on the Work without prior written permission.
+3. NO COMMERCIAL USE: You may not use the Work or any part of it for any
+   commercial purpose, paid service, resale, sublicensing, or monetization
+   without a separate written license agreement from the copyright holder.
+4. NO REMOVAL OF NOTICES: All copyright, attribution, and license notices
+   must remain intact.
+5. LIMITED VIEWING RIGHT: Making this repository publicly viewable on GitHub
+   or accessible via GitHub Pages grants ONLY the limited, revocable right to
+   view the Work in a browser for personal inspection. It does NOT grant any
+   open-source, reuse, redistribution, or copying license of any kind.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF,
+OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER DEALINGS IN THE WORK.
+
+Third-Party Notice:
+This project loads third-party open-source dependencies (such as
+Transformers.js and Qwen2.5-0.5B-Instruct weights from Hugging Face) under
+their respective licenses. Those third-party components remain subject to
+their own terms.
+
+For licensing inquiries, contact the repository owner via GitHub:
+https://github.com/lsreejith443-gif
