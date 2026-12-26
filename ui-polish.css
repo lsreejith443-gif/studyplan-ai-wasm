@@ -1,8 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
   --sp-font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
   --sp-font-body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+  --sp-font-launch: 'Bricolage Grotesque', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 /* ---------- Refined human typography (replaces small/generic fonts) ---------- */
@@ -239,7 +240,7 @@ main .max-w-3xl h2 {
   font-size: 1.05rem !important;
 }
 
-/* ---------- Full-screen Startup Qwen Launch Gate + Wavy Glitter Animation ---------- */
+/* ---------- Dynamic Glitter Canvas Startup Launch Gate ---------- */
 #qwen-launch-gate {
   position: fixed;
   inset: 0;
@@ -250,184 +251,99 @@ main .max-w-3xl h2 {
   padding: 20px;
   overflow: hidden;
   font-family: var(--sp-font-body);
-  background: linear-gradient(145deg, #07142e 0%, #172554 32%, #2563eb 68%, #4f46e5 100%);
+  background: linear-gradient(150deg, #061838 0%, #0b3a82 36%, #0284c7 72%, #1d4ed8 100%);
   background-size: 220% 220%;
-  animation: spGradientShift 11s ease-in-out infinite;
-  transition: opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: spGradientShift 10s ease-in-out infinite;
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #qwen-launch-gate.sp-gate-exit {
   opacity: 0;
-  transform: scale(1.04) translateY(-14px);
+  transform: scale(1.03) translateY(-10px);
   pointer-events: none;
 }
 
-.sp-gate-glitter {
-  position: absolute;
-  inset: -24px;
-  pointer-events: none;
-  background-image:
-    radial-gradient(2.2px 2.2px at 12% 18%, rgba(255, 255, 255, 0.95), transparent 60%),
-    radial-gradient(1.8px 1.8px at 28% 72%, rgba(165, 243, 252, 0.92), transparent 60%),
-    radial-gradient(2.5px 2.5px at 46% 24%, rgba(224, 242, 254, 0.9), transparent 60%),
-    radial-gradient(1.6px 1.6px at 64% 82%, rgba(255, 255, 255, 0.9), transparent 60%),
-    radial-gradient(2.1px 2.1px at 82% 28%, rgba(186, 230, 253, 0.95), transparent 60%),
-    radial-gradient(1.8px 1.8px at 90% 66%, rgba(255, 255, 255, 0.88), transparent 60%),
-    radial-gradient(2px 2px at 18% 48%, rgba(224, 231, 255, 0.85), transparent 60%),
-    radial-gradient(1.7px 1.7px at 74% 52%, rgba(255, 255, 255, 0.82), transparent 60%),
-    radial-gradient(2.3px 2.3px at 52% 62%, rgba(125, 211, 252, 0.92), transparent 60%);
-  animation: spGlitterDrift 5.5s ease-in-out infinite;
-}
-
-.sp-gate-waves {
+#sp-glitter-canvas {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  overflow: hidden;
-  opacity: 0.42;
-  transition: opacity 0.45s ease;
-}
-
-#qwen-launch-gate.sp-gate-waving .sp-gate-waves {
-  opacity: 0.95;
-}
-
-@keyframes spWaveRise {
-  0% { transform: translate(-20%, 62%) rotate(-6deg) scaleY(1); }
-  50% { transform: translate(-6%, -8%) rotate(4deg) scaleY(1.18); }
-  100% { transform: translate(12%, -105%) rotate(-3deg) scaleY(1.1); }
-}
-
-@keyframes spWaveIdle {
-  0% { transform: translate(-18%, 48%) rotate(-4deg); }
-  50% { transform: translate(-10%, 40%) rotate(2deg); }
-  100% { transform: translate(-18%, 48%) rotate(-4deg); }
-}
-
-.sp-wave {
-  position: absolute;
-  left: -20%;
-  width: 150%;
-  height: 110%;
-  border-radius: 44% 56% 48% 52% / 42% 48% 52% 58%;
-  animation: spWaveIdle 8s ease-in-out infinite;
-}
-
-.sp-wave-1 {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(99, 102, 241, 0.35));
-}
-
-.sp-wave-2 {
-  background: linear-gradient(125deg, rgba(165, 243, 252, 0.4), rgba(59, 130, 246, 0.3));
-  animation-delay: -2.2s;
-  border-radius: 52% 48% 56% 44% / 46% 52% 48% 54%;
-}
-
-.sp-wave-3 {
-  background: linear-gradient(115deg, rgba(255, 255, 255, 0.32), rgba(129, 140, 248, 0.28));
-  animation-delay: -4.4s;
-  border-radius: 48% 52% 44% 56% / 50% 42% 58% 50%;
-}
-
-#qwen-launch-gate.sp-gate-waving .sp-wave {
-  animation: spWaveRise 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-#qwen-launch-gate.sp-gate-waving .sp-wave-2 {
-  animation-delay: 0.14s;
-}
-
-#qwen-launch-gate.sp-gate-waving .sp-wave-3 {
-  animation-delay: 0.28s;
+  z-index: 1;
 }
 
 .sp-gate-card {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
   text-align: center;
   color: #f8fafc;
-  padding: 34px 30px 28px;
-  border-radius: 26px;
-  background: rgba(15, 23, 42, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  padding: 36px 30px 30px;
+  border-radius: 24px;
+  background: rgba(6, 24, 56, 0.44);
+  border: 1px solid rgba(186, 230, 253, 0.3);
   backdrop-filter: blur(18px);
-  box-shadow: 0 28px 65px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 24px 60px rgba(3, 12, 32, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.55s ease, opacity 0.55s ease;
+}
+
+#qwen-launch-gate.sp-gate-waving .sp-gate-card {
+  transform: scale(1.02);
+  border-color: rgba(125, 211, 252, 0.65);
 }
 
 .sp-gate-logo {
-  width: 58px;
-  height: 58px;
-  margin: 0 auto 14px;
-  border-radius: 18px;
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  background: linear-gradient(135deg, #0ea5e9 0%, #4f46e5 100%);
-  box-shadow: 0 12px 26px rgba(14, 165, 233, 0.42);
-}
-
-.sp-gate-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-family: var(--sp-font-display);
-  font-size: 11px;
-  font-weight: 600;
-  color: #e0f2fe;
-  margin-bottom: 12px;
-}
-
-.sp-gate-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.45);
 }
 
 .sp-gate-title {
-  font-family: var(--sp-font-display) !important;
-  font-size: 1.75rem !important;
+  font-family: var(--sp-font-launch) !important;
+  font-size: 2rem !important;
   font-weight: 800 !important;
-  letter-spacing: -0.025em !important;
+  letter-spacing: -0.03em !important;
   margin: 0 0 8px;
   color: #ffffff;
 }
 
 .sp-gate-subtitle {
-  font-size: 0.9rem;
+  font-family: var(--sp-font-body) !important;
+  font-size: 0.94rem;
+  font-weight: 500;
   line-height: 1.5;
-  color: rgba(226, 232, 240, 0.88);
-  margin: 0 0 20px;
+  color: rgba(224, 242, 254, 0.9);
+  margin: 0 0 22px;
 }
 
 .sp-gate-meta {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  padding: 12px;
-  border-radius: 16px;
+  padding: 12px 10px;
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  margin-bottom: 20px;
+  border: 1px solid rgba(186, 230, 253, 0.16);
+  margin-bottom: 22px;
 }
 
 .sp-gate-meta span {
   display: block;
-  font-size: 10px;
+  font-size: 10.5px;
   color: rgba(186, 230, 253, 0.78);
   margin-bottom: 3px;
 }
 
 .sp-gate-meta strong {
   display: block;
-  font-family: var(--sp-font-display);
-  font-size: 11px;
+  font-family: var(--sp-font-launch);
+  font-size: 11.5px;
   font-weight: 700;
   color: #ffffff;
 }
@@ -440,30 +356,31 @@ main .max-w-3xl h2 {
   position: relative;
   overflow: hidden;
   width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 14px;
+  border: 1px solid rgba(224, 242, 254, 0.42);
+  border-radius: 13px;
   padding: 13px 18px;
-  font-family: var(--sp-font-display);
-  font-size: 0.92rem;
+  font-family: var(--sp-font-launch);
+  font-size: 0.96rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: #ffffff;
   cursor: pointer;
-  background: linear-gradient(110deg, #0ea5e9 0%, #2563eb 50%, #6366f1 100%);
-  box-shadow: 0 12px 26px rgba(37, 99, 235, 0.45);
+  background: linear-gradient(110deg, #0284c7 0%, #0ea5e9 48%, #2563eb 100%);
+  box-shadow: 0 12px 26px rgba(14, 165, 233, 0.42);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .sp-gate-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 16px 32px rgba(14, 165, 233, 0.55);
+  box-shadow: 0 16px 32px rgba(56, 189, 248, 0.55);
 }
 
 .sp-gate-btn-shimmer {
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
-  animation: spSheenSweep 3.2s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: spSheenSweep 3s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -477,27 +394,27 @@ main .max-w-3xl h2 {
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
-  color: #e2e8f0;
+  color: #e0f2fe;
   margin-bottom: 8px;
 }
 
 .sp-gate-progress-row strong {
-  font-family: var(--sp-font-display);
+  font-family: var(--sp-font-launch);
   color: #7dd3fc;
 }
 
 .sp-gate-progress-track {
   width: 100%;
-  height: 10px;
+  height: 9px;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .sp-gate-progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #38bdf8, #818cf8, #34d399);
+  background: linear-gradient(90deg, #38bdf8, #7dd3fc, #34d399);
   transition: width 0.28s ease;
 }
 
@@ -509,10 +426,4 @@ main .max-w-3xl h2 {
   border: 1px solid rgba(248, 113, 113, 0.45);
   color: #fecaca;
   font-size: 12px;
-}
-
-.sp-gate-note {
-  margin: 12px 0 0;
-  font-size: 11px;
-  color: rgba(226, 232, 240, 0.72);
 }

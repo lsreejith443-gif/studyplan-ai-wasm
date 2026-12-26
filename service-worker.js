@@ -1,5 +1,5 @@
-const CACHE = "studyplan-wasm-v5";
-const SHELL = ["./", "./index.html", "./qwen-bridge.js?v=2", "./qwen-worker.js", "./ui-polish.css?v=2"];
+const CACHE = "studyplan-wasm-v6";
+const SHELL = ["./", "./index.html", "./qwen-bridge.js?v=3", "./qwen-worker.js", "./ui-polish.css?v=3"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
