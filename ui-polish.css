@@ -138,6 +138,7 @@ aside nav button[style*="#4F46E5"] {
 
 .sp-sidebar-footer {
   border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin-bottom: 46px;
 }
 
 .sp-sidebar-badge {
