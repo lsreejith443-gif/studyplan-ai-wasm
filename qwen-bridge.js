@@ -9,10 +9,37 @@
     status: "idle", // idle | loading | ready | generating | error
     progress: 0,
     backend: "Auto (WebGPU / WASM)",
-    detail: "Ready to load Qwen2.5-0.5B locally in browser",
+    detail: "Download the Qwen2.5-0.5B model once to run AI locally in your browser with $0 cost.",
     streamText: "",
-    expanded: false
+    expanded: false,
+    gatePhase: "open" // open | waving | closed
   };
+
+  let container = null;
+  let gateEl = null;
+  let waveTimer = null;
+
+  function triggerWaveUnlock() {
+    if (state.gatePhase !== "open") return;
+    state.gatePhase = "waving";
+    renderGate();
+    renderWidget();
+
+    clearTimeout(waveTimer);
+    waveTimer = setTimeout(() => {
+      if (gateEl) {
+        gateEl.classList.add("sp-gate-exit");
+      }
+      setTimeout(() => {
+        state.gatePhase = "closed";
+        if (gateEl) {
+          gateEl.remove();
+          gateEl = null;
+        }
+        renderWidget();
+      }, 650);
+    }, 1750);
+  }
 
   function getWorker() {
     if (worker) return worker;
@@ -25,7 +52,13 @@
         if (data.backend) state.backend = data.backend;
         if (data.detail) state.detail = data.detail;
         if (typeof data.streamText === "string") state.streamText = data.streamText;
-        renderWidget();
+
+        if (state.status === "ready" && state.gatePhase === "open") {
+          triggerWaveUnlock();
+        } else {
+          renderGate();
+          renderWidget();
+        }
         return;
       }
       if (data.type === "result" && pending.has(data.id)) {
@@ -44,6 +77,7 @@
     worker.addEventListener("error", (err) => {
       state.status = "error";
       state.detail = err.message || "Web Worker error.";
+      renderGate();
       renderWidget();
       for (const [, entry] of pending) {
         entry.reject(new Error(state.detail));
@@ -51,6 +85,15 @@
       pending.clear();
     });
     return worker;
+  }
+
+  function startModelDownload() {
+    state.status = "loading";
+    state.progress = Math.max(4, state.progress || 0);
+    state.detail = "Detecting fastest AI backend (WebGPU / WebAssembly)...";
+    renderGate();
+    renderWidget();
+    getWorker().postMessage({ type: "prepare" });
   }
 
   function extractTopicAndPrompt(bodyText) {
@@ -131,8 +174,6 @@
     return ORIGINAL_FETCH(input, init);
   };
 
-  let container = null;
-
   function statusColor() {
     switch (state.status) {
       case "ready": return "#10B981";
@@ -159,6 +200,85 @@
     }[c]));
   }
 
+  function renderGate() {
+    if (!document.body || state.gatePhase === "closed") return;
+    if (!gateEl) {
+      gateEl = document.createElement("div");
+      gateEl.id = "qwen-launch-gate";
+      document.body.appendChild(gateEl);
+    }
+
+    const isWaving = state.gatePhase === "waving";
+    const isLoading = state.status === "loading";
+    const isError = state.status === "error";
+    const pct = Math.max(0, Math.min(100, isWaving ? 100 : state.progress || 0));
+
+    gateEl.className = isWaving ? "sp-gate-waving" : "";
+    gateEl.innerHTML = `
+      <div class="sp-gate-glitter" aria-hidden="true"></div>
+      <div class="sp-gate-waves" aria-hidden="true">
+        <div class="sp-wave sp-wave-1"></div>
+        <div class="sp-wave sp-wave-2"></div>
+        <div class="sp-wave sp-wave-3"></div>
+      </div>
+      <div class="sp-gate-card">
+        <div class="sp-gate-logo">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/>
+            <path d="M22 10v6"/>
+            <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>
+          </svg>
+        </div>
+        <div class="sp-gate-pill">
+          <span class="sp-gate-dot" style="background:${isWaving ? "#34D399" : isLoading ? "#FBBF24" : isError ? "#F87171" : "#67E8F9"};"></span>
+          <span>${isWaving ? "Model Ready" : isLoading ? "Downloading Local Model" : isError ? "Setup Interrupted" : "On-Device AI Setup"}</span>
+        </div>
+        <h1 class="sp-gate-title">${isWaving ? "Welcome to StudyPlan AI" : "StudyPlan AI"}</h1>
+        <p class="sp-gate-subtitle">
+          ${isWaving
+            ? "Qwen2.5-0.5B is ready on your device. Entering your workspace..."
+            : "Download the local Qwen2.5-0.5B AI model to unlock the workspace. Everything runs on your device — no API keys, no credits."}
+        </p>
+
+        <div class="sp-gate-meta">
+          <div>
+            <span>Model</span>
+            <strong>Qwen2.5-0.5B-Instruct</strong>
+          </div>
+          <div>
+            <span>Engine</span>
+            <strong>${escapeHtml(state.backend)}</strong>
+          </div>
+          <div>
+            <span>Cost</span>
+            <strong class="sp-gate-free">$0 / Private</strong>
+          </div>
+        </div>
+
+        ${isLoading || isWaving ? `
+          <div class="sp-gate-progress-wrap">
+            <div class="sp-gate-progress-row">
+              <span>${escapeHtml(isWaving ? "Launching workspace..." : state.detail)}</span>
+              <strong>${isWaving ? "100%" : `${pct}%`}</strong>
+            </div>
+            <div class="sp-gate-progress-track">
+              <div class="sp-gate-progress-fill" style="width:${Math.max(4, pct)}%;"></div>
+            </div>
+          </div>
+        ` : `
+          ${isError ? `<div class="sp-gate-error">${escapeHtml(state.detail)}</div>` : ""}
+          <button id="qwen-gate-download-btn" class="sp-gate-btn">
+            <span class="sp-gate-btn-shimmer" aria-hidden="true"></span>
+            <span>${isError ? "Retry Model Download" : "Download Qwen AI & Enter"}</span>
+          </button>
+          <p class="sp-gate-note">Cached in your browser after the first load for instant startups.</p>
+        `}
+      </div>
+    `;
+
+    gateEl.querySelector("#qwen-gate-download-btn")?.addEventListener("click", startModelDownload);
+  }
+
   function renderWidget() {
     if (!document.body) return;
     if (!container) {
@@ -168,12 +288,19 @@
         "position:fixed",
         "left:16px",
         "bottom:16px",
-        "z-index:9999",
-        "font-family:Inter,system-ui,-apple-system,sans-serif",
+        "z-index:9990",
+        "font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif",
         "font-size:12px"
       ].join(";");
       document.body.appendChild(container);
     }
+
+    // Hide the corner pill while the full-screen launch gate is open.
+    if (state.gatePhase !== "closed") {
+      container.style.display = "none";
+      return;
+    }
+    container.style.display = "block";
 
     const dot = statusColor();
     const showBar = state.status === "loading" || state.status === "generating";
@@ -203,12 +330,12 @@
             ` : ""}
             ${state.status === "idle" || state.status === "error" ? `
               <button id="qwen-preload-btn" style="width:100%;background:#4F46E5;color:#fff;border:none;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:600;cursor:pointer;">
-                ${state.status === "error" ? "Retry Loading Model" : "Preload Qwen Model"}
+                ${state.status === "error" ? "Retry Loading Model" : "Load Qwen Model"}
               </button>
             ` : ""}
           </div>
         ` : ""}
-        <button id="qwen-pill-btn" style="display:inline-flex;align-items:center;gap:8px;background:#12132B;color:#fff;border:1px solid #2D3059;border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(18,19,43,0.28);">
+        <button id="qwen-pill-btn" style="display:inline-flex;align-items:center;gap:8px;background:#12132B;color:#fff;border:1px solid rgba(255,255,255,0.22);border-radius:999px;padding:7px 12px;font-size:11.5px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(18,19,43,0.28);">
           <span style="width:8px;height:8px;border-radius:999px;background:${dot};display:inline-block;"></span>
           <span>${escapeHtml(statusLabel())}</span>
         </button>
@@ -223,14 +350,11 @@
       state.expanded = false;
       renderWidget();
     });
-    container.querySelector("#qwen-preload-btn")?.addEventListener("click", () => {
-      state.status = "loading";
-      state.progress = 5;
-      state.detail = "Detecting fastest AI backend (WebGPU / WASM)...";
-      renderWidget();
-      getWorker().postMessage({ type: "prepare" });
-    });
+    container.querySelector("#qwen-preload-btn")?.addEventListener("click", startModelDownload);
   }
 
-  window.addEventListener("DOMContentLoaded", renderWidget);
+  window.addEventListener("DOMContentLoaded", () => {
+    renderGate();
+    renderWidget();
+  });
 })();
