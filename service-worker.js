@@ -1,4 +1,4 @@
-const CACHE = "studyplan-wasm-v2";
+const CACHE = "studyplan-wasm-v3";
 const SHELL = ["./", "./index.html", "./qwen-bridge.js", "./qwen-worker.js"];
 
 self.addEventListener("install", (event) => {

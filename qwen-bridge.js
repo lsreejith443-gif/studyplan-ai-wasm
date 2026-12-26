@@ -3,11 +3,14 @@
   let worker = null;
   let reqCounter = 0;
   const pending = new Map();
+  const responseCache = new Map();
 
   const state = {
     status: "idle", // idle | loading | ready | generating | error
     progress: 0,
-    detail: "Click to preload local Qwen2.5-0.5B (WASM)",
+    backend: "Auto (WebGPU / WASM)",
+    detail: "Ready to load Qwen2.5-0.5B locally in browser",
+    streamText: "",
     expanded: false
   };
 
@@ -19,13 +22,16 @@
       if (data.type === "progress") {
         state.status = data.status || state.status;
         if (typeof data.progress === "number") state.progress = data.progress;
+        if (data.backend) state.backend = data.backend;
         if (data.detail) state.detail = data.detail;
+        if (typeof data.streamText === "string") state.streamText = data.streamText;
         renderWidget();
         return;
       }
       if (data.type === "result" && pending.has(data.id)) {
-        const { resolve } = pending.get(data.id);
+        const { resolve, cacheKey } = pending.get(data.id);
         pending.delete(data.id);
+        if (cacheKey) responseCache.set(cacheKey, data.text);
         resolve(data.text);
         return;
       }
@@ -69,16 +75,27 @@
 
   function generateWithLocalQwen(bodyText) {
     const { topic, rawPrompt } = extractTopicAndPrompt(bodyText);
+    const cacheKey = (topic || rawPrompt).toLowerCase().trim();
+    if (cacheKey && responseCache.has(cacheKey)) {
+      state.status = "ready";
+      state.detail = `Instant cached result for "${(topic || "topic").slice(0, 28)}"`;
+      state.streamText = "";
+      renderWidget();
+      return Promise.resolve(responseCache.get(cacheKey));
+    }
+
     const id = ++reqCounter;
     state.status = state.status === "ready" ? "generating" : "loading";
+    state.expanded = true;
+    state.streamText = "";
     state.detail =
       state.status === "generating"
-        ? `Generating study guide for "${(topic || "topic").slice(0, 32)}"...`
-        : "Loading local Qwen2.5-0.5B (WASM)...";
+        ? `Generating "${(topic || "topic").slice(0, 32)}"...`
+        : "Starting fastest AI backend (WebGPU / WASM)...";
     renderWidget();
 
     return new Promise((resolve, reject) => {
-      pending.set(id, { resolve, reject });
+      pending.set(id, { resolve, reject, cacheKey });
       getWorker().postMessage({ type: "generate", id, topic, rawPrompt });
     });
   }
@@ -86,17 +103,17 @@
   // Intercept /api/study-guide and /api/health before StudyPlan AI's bundle initializes.
   window.fetch = async (input, init) => {
     const url = typeof input === "string" ? input : input?.url || "";
-    if (url.endsWith("/api/health")) {
+    if (url.includes("/api/health")) {
       return new Response(
         JSON.stringify({
           ok: true,
-          mode: "wasm-local",
-          model: "Qwen2.5-0.5B-Instruct (int8)"
+          mode: "webgpu-or-wasm-local",
+          model: "Qwen2.5-0.5B-Instruct"
         }),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }
-    if (url.endsWith("/api/study-guide")) {
+    if (url.includes("/api/study-guide")) {
       try {
         const bodyText = typeof init?.body === "string" ? init.body : "";
         const text = await generateWithLocalQwen(bodyText);
@@ -106,7 +123,7 @@
         );
       } catch (err) {
         return new Response(
-          JSON.stringify({ error: { message: err?.message || "Local Qwen WASM error." } }),
+          JSON.stringify({ error: { message: err?.message || "Local Qwen AI error." } }),
           { status: 500, headers: { "Content-Type": "application/json" } }
         );
       }
@@ -114,7 +131,6 @@
     return ORIGINAL_FETCH(input, init);
   };
 
-  // Minimal floating status pill (bottom-left) so the StudyPlan AI UI stays clean.
   let container = null;
 
   function statusColor() {
@@ -129,11 +145,11 @@
 
   function statusLabel() {
     switch (state.status) {
-      case "ready": return "Qwen WASM Ready";
-      case "loading": return `Loading Qwen${state.progress ? ` ${state.progress}%` : "..."}`;
+      case "ready": return "Qwen AI Ready";
+      case "loading": return `Loading AI${state.progress ? ` ${state.progress}%` : "..."}`;
       case "generating": return "Generating...";
-      case "error": return "Qwen WASM Error";
-      default: return "Local Qwen WASM";
+      case "error": return "AI Error";
+      default: return "Local Qwen AI";
     }
   }
 
@@ -166,17 +182,20 @@
     container.innerHTML = `
       <div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px;">
         ${state.expanded ? `
-          <div style="width:270px;background:#12132B;color:#F8FAFC;border:1px solid #2D3059;border-radius:14px;padding:12px 14px;box-shadow:0 12px 30px rgba(18,19,43,0.35);">
+          <div style="width:295px;background:#12132B;color:#F8FAFC;border:1px solid #2D3059;border-radius:14px;padding:12px 14px;box-shadow:0 12px 30px rgba(18,19,43,0.35);">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
               <strong style="font-size:12px;letter-spacing:0.01em;">Local AI Engine</strong>
               <button id="qwen-close-btn" style="background:transparent;border:none;color:#9CA0C8;cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;">×</button>
             </div>
-            <div style="font-size:11px;color:#9CA0C8;margin-bottom:8px;">
-              Model: <span style="color:#E2E8F0;">Qwen2.5-0.5B-Instruct (INT8)</span><br/>
-              Runtime: <span style="color:#E2E8F0;">WebAssembly (local disk)</span><br/>
+            <div style="font-size:11px;color:#9CA0C8;margin-bottom:8px;line-height:1.45;">
+              Model: <span style="color:#E2E8F0;">Qwen2.5-0.5B-Instruct</span><br/>
+              Engine: <span style="color:#E2E8F0;">${escapeHtml(state.backend)}</span><br/>
               Cost: <span style="color:#10B981;font-weight:600;">$0 / No API key</span>
             </div>
             <div style="font-size:11px;color:#CBD5E1;margin-bottom:8px;line-height:1.35;">${escapeHtml(state.detail)}</div>
+            ${state.streamText ? `
+              <div style="max-height:84px;overflow:hidden;font-family:ui-monospace,SFMono-Regular,monospace;font-size:10px;line-height:1.35;color:#A5B4FC;background:#0B0C1E;border:1px solid #23264D;border-radius:8px;padding:6px 8px;margin-bottom:8px;white-space:pre-wrap;">${escapeHtml(state.streamText)}</div>
+            ` : ""}
             ${showBar ? `
               <div style="width:100%;height:6px;background:#1E2146;border-radius:999px;overflow:hidden;margin-bottom:10px;">
                 <div style="width:${barWidth}%;height:100%;background:${dot};border-radius:999px;transition:width 0.25s ease;"></div>
@@ -207,7 +226,7 @@
     container.querySelector("#qwen-preload-btn")?.addEventListener("click", () => {
       state.status = "loading";
       state.progress = 5;
-      state.detail = "Starting local Qwen WebAssembly worker...";
+      state.detail = "Detecting fastest AI backend (WebGPU / WASM)...";
       renderWidget();
       getWorker().postMessage({ type: "prepare" });
     });
