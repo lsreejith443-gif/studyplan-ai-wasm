@@ -1,0 +1,239 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+:root {
+  --sp-font-display: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --sp-font-body: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+}
+
+/* ---------- Refined human typography (replaces small/generic fonts) ---------- */
+html,
+body,
+.sp-body {
+  font-family: var(--sp-font-body) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.sp-display,
+h1,
+h2,
+h3 {
+  font-family: var(--sp-font-display) !important;
+  letter-spacing: -0.02em;
+}
+
+/* Subtle textured background canvas */
+main {
+  background-image:
+    radial-gradient(rgba(79, 70, 229, 0.045) 1px, transparent 1px),
+    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.07), transparent 42%);
+  background-size: 24px 24px, 100% 100%;
+}
+
+/* ---------- Vibrant dynamic glittery blue left sidebar ---------- */
+@keyframes spGradientShift {
+  0% { background-position: 0% 25%; }
+  50% { background-position: 100% 75%; }
+  100% { background-position: 0% 25%; }
+}
+
+@keyframes spGlitterDrift {
+  0% { transform: translateY(0px); opacity: 0.55; }
+  50% { transform: translateY(-10px); opacity: 0.95; }
+  100% { transform: translateY(0px); opacity: 0.55; }
+}
+
+@keyframes spSheenSweep {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  55%, 100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+aside,
+header {
+  background: linear-gradient(155deg, #0ea5e9 0%, #2563eb 34%, #4f46e5 68%, #1d4ed8 100%) !important;
+  background-size: 220% 220% !important;
+  animation: spGradientShift 12s ease-in-out infinite;
+  position: fixed;
+  overflow: hidden;
+  border-right: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 6px 0 32px rgba(37, 99, 235, 0.28) !important;
+}
+
+header {
+  position: sticky !important;
+  border-right: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+/* Fine glittery sparkle field */
+aside::before,
+header::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 12%, rgba(255, 255, 255, 0.95), transparent 60%),
+    radial-gradient(1.2px 1.2px at 74% 20%, rgba(186, 230, 253, 0.9), transparent 60%),
+    radial-gradient(2px 2px at 42% 34%, rgba(255, 255, 255, 0.85), transparent 65%),
+    radial-gradient(1.3px 1.3px at 85% 46%, rgba(224, 242, 254, 0.9), transparent 60%),
+    radial-gradient(1.8px 1.8px at 24% 58%, rgba(255, 255, 255, 0.88), transparent 60%),
+    radial-gradient(1.4px 1.4px at 66% 70%, rgba(165, 243, 252, 0.85), transparent 60%),
+    radial-gradient(1.7px 1.7px at 30% 84%, rgba(255, 255, 255, 0.92), transparent 60%),
+    radial-gradient(1.2px 1.2px at 78% 88%, rgba(224, 231, 255, 0.9), transparent 60%),
+    radial-gradient(1.5px 1.5px at 56% 16%, rgba(255, 255, 255, 0.78), transparent 60%),
+    radial-gradient(1.3px 1.3px at 12% 40%, rgba(186, 230, 253, 0.82), transparent 60%);
+  animation: spGlitterDrift 6.5s ease-in-out infinite;
+  z-index: 0;
+}
+
+/* Soft diagonal iridescent light sweep */
+aside::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 65%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.14) 50%,
+    transparent 100%
+  );
+  animation: spSheenSweep 9s ease-in-out infinite;
+  z-index: 0;
+}
+
+aside > *,
+header > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Sidebar nav links polished */
+aside nav button {
+  color: rgba(239, 246, 255, 0.92) !important;
+  font-family: var(--sp-font-display) !important;
+  font-weight: 600 !important;
+  font-size: 0.9rem !important;
+  letter-spacing: -0.01em;
+  border: 1px solid transparent;
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+aside nav button:hover {
+  background: rgba(255, 255, 255, 0.15) !important;
+  transform: translateX(3px);
+}
+
+aside nav button[style*="rgb(79, 70, 229)"],
+aside nav button[style*="#4F46E5"] {
+  background: rgba(255, 255, 255, 0.24) !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  color: #ffffff !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+.sp-sidebar-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.sp-sidebar-badge {
+  background: rgba(15, 23, 42, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+}
+
+/* Mobile bottom nav matches the vibrant blue theme */
+nav.md\:hidden {
+  background: linear-gradient(100deg, #0284c7 0%, #2563eb 52%, #4f46e5 100%) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.24) !important;
+}
+
+/* ---------- Tasks & Eisenhower Matrix: elegant textures & crisp fonts ---------- */
+main h1 {
+  font-size: 1.75rem !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.025em !important;
+}
+
+main h1 + p {
+  font-family: var(--sp-font-body) !important;
+  font-size: 0.96rem !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
+  letter-spacing: -0.005em;
+}
+
+/* Form labels: replace tiny shouted 10px uppercase with crisp readable sentence labels */
+main label {
+  font-family: var(--sp-font-display) !important;
+  font-size: 0.74rem !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: #475569 !important;
+  margin-bottom: 5px !important;
+}
+
+/* Quadrant cards (Urgent & Important, Important Not Urgent, etc.) */
+main .grid.md\:grid-cols-2 > div {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.15rem !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow:
+    0 10px 28px -18px rgba(15, 23, 42, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.045) 0.9px, transparent 0.9px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0.12) 100%) !important;
+  background-size: 16px 16px, 100% 100% !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+main .grid.md\:grid-cols-2 > div:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 34px -18px rgba(37, 99, 235, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+/* Quadrant titles: Urgent & Important, Important Not Urgent, etc. */
+main .grid.md\:grid-cols-2 > div h3 {
+  font-family: var(--sp-font-display) !important;
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+  color: #0f172a !important;
+}
+
+/* Quadrant hint line ("Do first", "Schedule it", "Delegate or do quick", "Drop or defer") */
+main .grid.md\:grid-cols-2 > div > p {
+  font-family: var(--sp-font-body) !important;
+  font-size: 0.84rem !important;
+  font-weight: 500 !important;
+  color: #475569 !important;
+}
+
+/* Priority Matrix card items on Dashboard */
+main .rounded-2xl {
+  box-shadow: 0 8px 24px -16px rgba(15, 23, 42, 0.22);
+}
+
+main button {
+  font-family: var(--sp-font-display) !important;
+}
+
+main input,
+main select,
+main textarea {
+  font-family: var(--sp-font-body) !important;
+}
+
+/* Keep the Settings workspace card crisp and roomy */
+main .max-w-3xl h2 {
+  font-size: 1.05rem !important;
+}
