@@ -139,7 +139,6 @@ aside nav button[style*="#4F46E5"] {
 
 .sp-sidebar-footer {
   border-top: 1px solid rgba(255, 255, 255, 0.2);
-  margin-bottom: 46px;
 }
 
 .sp-sidebar-badge {
@@ -240,7 +239,16 @@ main .max-w-3xl h2 {
   font-size: 1.05rem !important;
 }
 
-/* ---------- Dynamic Glitter Canvas Startup Launch Gate ---------- */
+/* ---------- Dynamic Dashboard Hero Banner ---------- */
+main > div > div:first-child[style*="linear-gradient"] {
+  background: linear-gradient(128deg, #0b2a66 0%, #1d4ed8 48%, #0284c7 100%) !important;
+  background-size: 200% 200% !important;
+  animation: spGradientShift 12s ease-in-out infinite;
+  border: 1px solid rgba(186, 230, 253, 0.24);
+  box-shadow: 0 20px 45px -20px rgba(2, 132, 199, 0.55) !important;
+}
+
+/* ---------- Open-Canvas Startup Launch Screen (no card box) ---------- */
 #qwen-launch-gate {
   position: fixed;
   inset: 0;
@@ -248,18 +256,18 @@ main .max-w-3xl h2 {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 24px;
   overflow: hidden;
   font-family: var(--sp-font-body);
-  background: linear-gradient(150deg, #061838 0%, #0b3a82 36%, #0284c7 72%, #1d4ed8 100%);
+  background: linear-gradient(148deg, #04122b 0%, #0b3478 38%, #0284c7 76%, #1d4ed8 100%);
   background-size: 220% 220%;
   animation: spGradientShift 10s ease-in-out infinite;
-  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.62s ease, transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #qwen-launch-gate.sp-gate-exit {
   opacity: 0;
-  transform: scale(1.03) translateY(-10px);
+  transform: scale(1.04) translateY(-12px);
   pointer-events: none;
 }
 
@@ -270,160 +278,132 @@ main .max-w-3xl h2 {
   z-index: 1;
 }
 
-.sp-gate-card {
+.sp-gate-stage {
   position: relative;
   z-index: 2;
-  width: 100%;
-  max-width: 400px;
-  text-align: center;
-  color: #f8fafc;
-  padding: 36px 30px 30px;
-  border-radius: 24px;
-  background: rgba(6, 24, 56, 0.44);
-  border: 1px solid rgba(186, 230, 253, 0.3);
-  backdrop-filter: blur(18px);
-  box-shadow: 0 24px 60px rgba(3, 12, 32, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-  transition: transform 0.55s ease, opacity 0.55s ease;
-}
-
-#qwen-launch-gate.sp-gate-waving .sp-gate-card {
-  transform: scale(1.02);
-  border-color: rgba(125, 211, 252, 0.65);
-}
-
-.sp-gate-logo {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto 16px;
-  border-radius: 16px;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-  box-shadow: 0 10px 24px rgba(14, 165, 233, 0.45);
+  text-align: center;
+  max-width: 560px;
+  width: 100%;
+  transition: transform 0.5s ease, opacity 0.5s ease;
 }
 
-.sp-gate-title {
+#qwen-launch-gate.sp-gate-waving .sp-gate-stage {
+  transform: translateY(-6px) scale(1.02);
+}
+
+.sp-stage-title {
   font-family: var(--sp-font-launch) !important;
-  font-size: 2rem !important;
+  font-size: clamp(2.8rem, 7vw, 4.6rem) !important;
   font-weight: 800 !important;
-  letter-spacing: -0.03em !important;
-  margin: 0 0 8px;
+  line-height: 1.02 !important;
+  letter-spacing: -0.04em !important;
   color: #ffffff;
+  margin: 0 0 14px;
+  text-shadow: 0 10px 36px rgba(3, 18, 48, 0.42);
 }
 
-.sp-gate-subtitle {
+.sp-stage-title span {
+  color: #7dd3fc;
+}
+
+.sp-stage-sub {
   font-family: var(--sp-font-body) !important;
-  font-size: 0.94rem;
+  font-size: clamp(1rem, 2vw, 1.2rem);
   font-weight: 500;
-  line-height: 1.5;
+  letter-spacing: -0.01em;
   color: rgba(224, 242, 254, 0.9);
-  margin: 0 0 22px;
+  margin: 0 0 36px;
 }
 
-.sp-gate-meta {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 12px 10px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(186, 230, 253, 0.16);
-  margin-bottom: 22px;
-}
-
-.sp-gate-meta span {
-  display: block;
-  font-size: 10.5px;
-  color: rgba(186, 230, 253, 0.78);
-  margin-bottom: 3px;
-}
-
-.sp-gate-meta strong {
-  display: block;
-  font-family: var(--sp-font-launch);
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.sp-gate-meta .sp-gate-free {
-  color: #6ee7b7;
-}
-
-.sp-gate-btn {
+.sp-stage-btn {
   position: relative;
   overflow: hidden;
-  width: 100%;
-  border: 1px solid rgba(224, 242, 254, 0.42);
-  border-radius: 13px;
-  padding: 13px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  padding: 15px 38px;
   font-family: var(--sp-font-launch);
-  font-size: 0.96rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #ffffff;
+  color: #06214c;
+  background: linear-gradient(120deg, #ffffff 0%, #e0f2fe 55%, #bae6fd 100%);
+  box-shadow: 0 16px 40px rgba(3, 18, 48, 0.38), 0 0 28px rgba(125, 211, 252, 0.35);
   cursor: pointer;
-  background: linear-gradient(110deg, #0284c7 0%, #0ea5e9 48%, #2563eb 100%);
-  box-shadow: 0 12px 26px rgba(14, 165, 233, 0.42);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-.sp-gate-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 16px 32px rgba(56, 189, 248, 0.55);
+.sp-stage-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 22px 46px rgba(3, 18, 48, 0.45), 0 0 38px rgba(186, 230, 253, 0.55);
 }
 
 .sp-gate-btn-shimmer {
   position: absolute;
   inset: 0;
-  width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
-  animation: spSheenSweep 3s ease-in-out infinite;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  animation: spSheenSweep 2.9s ease-in-out infinite;
   pointer-events: none;
 }
 
-.sp-gate-progress-wrap {
-  text-align: left;
-}
-
-.sp-gate-progress-row {
+.sp-stage-progress {
+  width: min(360px, 88vw);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: #e0f2fe;
-  margin-bottom: 8px;
+  gap: 12px;
 }
 
-.sp-gate-progress-row strong {
+.sp-stage-pct {
   font-family: var(--sp-font-launch);
+  font-size: 3.1rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+  text-shadow: 0 8px 24px rgba(14, 165, 233, 0.45);
+}
+
+.sp-stage-pct small {
+  font-size: 1.35rem;
+  font-weight: 600;
   color: #7dd3fc;
+  margin-left: 2px;
 }
 
-.sp-gate-progress-track {
+.sp-stage-line {
   width: 100%;
-  height: 9px;
+  height: 4px;
   border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.16);
 }
 
-.sp-gate-progress-fill {
+.sp-stage-line-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #38bdf8, #7dd3fc, #34d399);
+  background: linear-gradient(90deg, #bae6fd, #ffffff, #38bdf8);
+  box-shadow: 0 0 14px rgba(186, 230, 253, 0.9);
   transition: width 0.28s ease;
 }
 
-.sp-gate-error {
-  margin-bottom: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(248, 113, 113, 0.45);
-  color: #fecaca;
-  font-size: 12px;
+.sp-stage-status {
+  font-size: 0.84rem;
+  color: rgba(224, 242, 254, 0.85);
+}
+
+.sp-stage-error {
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.22);
+  border: 1px solid rgba(252, 165, 165, 0.5);
+  color: #fee2e2;
+  font-size: 0.84rem;
 }
