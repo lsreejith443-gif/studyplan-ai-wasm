@@ -260,14 +260,14 @@ main > div > div:first-child[style*="linear-gradient"] {
   overflow: hidden;
   font-family: var(--sp-font-body);
   background: linear-gradient(148deg, #04122b 0%, #0b3478 38%, #0284c7 76%, #1d4ed8 100%);
-  background-size: 220% 220%;
-  animation: spGradientShift 10s ease-in-out infinite;
-  transition: opacity 0.62s ease, transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #qwen-launch-gate.sp-gate-exit {
   opacity: 0;
-  transform: scale(1.04) translateY(-12px);
+  transform: translate3d(0, -14px, 0) scale(1.03);
   pointer-events: none;
 }
 
@@ -276,6 +276,8 @@ main > div > div:first-child[style*="linear-gradient"] {
   inset: 0;
   pointer-events: none;
   z-index: 1;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
 }
 
 .sp-gate-stage {
@@ -287,11 +289,13 @@ main > div > div:first-child[style*="linear-gradient"] {
   text-align: center;
   max-width: 560px;
   width: 100%;
-  transition: transform 0.5s ease, opacity 0.5s ease;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
 }
 
 #qwen-launch-gate.sp-gate-waving .sp-gate-stage {
-  transform: translateY(-6px) scale(1.02);
+  transform: translate3d(0, -8px, 0) scale(1.02);
 }
 
 .sp-stage-title {

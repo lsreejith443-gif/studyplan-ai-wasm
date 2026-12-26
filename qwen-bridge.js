@@ -17,16 +17,47 @@
   let waveTimer = null;
   let glitterRaf = null;
   let glitterWaveStart = 0;
+  let waveTriggered = false;
 
-  // Dynamic 60fps blue glitter & silk shimmer canvas (no static blobs, no pink).
+  // Build reusable glowing sprite canvases once so every frame is pure GPU-friendly drawImage (no shadowBlur lag).
+  function createGlowSprite(rgb, size, withCross) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const mid = size / 2;
+    const grad = g.createRadialGradient(mid, mid, 0, mid, mid, mid);
+    grad.addColorStop(0, `rgba(${rgb}, 1)`);
+    grad.addColorStop(0.28, `rgba(${rgb}, 0.72)`);
+    grad.addColorStop(0.6, `rgba(${rgb}, 0.16)`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(mid, mid, mid, 0, Math.PI * 2);
+    g.fill();
+
+    if (withCross) {
+      g.strokeStyle = `rgba(${rgb}, 0.92)`;
+      g.lineWidth = Math.max(1, size * 0.045);
+      g.beginPath();
+      g.moveTo(mid * 0.12, mid);
+      g.lineTo(size - mid * 0.12, mid);
+      g.moveTo(mid, mid * 0.12);
+      g.lineTo(mid, size - mid * 0.12);
+      g.stroke();
+    }
+    return c;
+  }
+
+  // Smooth 60fps blue glitter & silk shimmer canvas.
   function startGlitterCanvas(canvas) {
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
     let w = 0;
     let h = 0;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     const resize = () => {
       w = window.innerWidth;
@@ -39,8 +70,16 @@
     };
     resize();
 
-    const onResize = () => resize();
-    window.addEventListener("resize", onResize);
+    let resizePending = false;
+    const onResize = () => {
+      if (resizePending) return;
+      resizePending = true;
+      requestAnimationFrame(() => {
+        resize();
+        resizePending = false;
+      });
+    };
+    window.addEventListener("resize", onResize, { passive: true });
 
     const palette = [
       "255,255,255",
@@ -49,103 +88,94 @@
       "125,211,252",
       "56,189,248"
     ];
-    const count = Math.min(200, Math.max(110, Math.floor((window.innerWidth * window.innerHeight) / 6800)));
-    const particles = Array.from({ length: count }, () => ({
-      x: Math.random() * w,
-      y: Math.random() * h,
-      vx: (Math.random() - 0.5) * 0.25,
-      vy: -0.16 - Math.random() * 0.36,
-      r: 0.7 + Math.random() * 2.2,
-      twinkleSpeed: 0.016 + Math.random() * 0.036,
-      phase: Math.random() * Math.PI * 2,
-      color: palette[Math.floor(Math.random() * palette.length)],
-      cross: Math.random() < 0.26
+    const sprites = palette.map((rgb) => ({
+      dot: createGlowSprite(rgb, 24, false),
+      star: createGlowSprite(rgb, 36, true)
     }));
 
-    let t = 0;
-    const draw = () => {
+    const count = Math.min(130, Math.max(70, Math.floor((window.innerWidth * window.innerHeight) / 10000)));
+    const particles = Array.from({ length: count }, () => {
+      const ci = Math.floor(Math.random() * palette.length);
+      const cross = Math.random() < 0.24;
+      return {
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.22,
+        vy: -0.18 - Math.random() * 0.34,
+        size: cross ? 16 + Math.random() * 14 : 7 + Math.random() * 9,
+        twinkleSpeed: 1.1 + Math.random() * 2.1,
+        phase: Math.random() * Math.PI * 2,
+        sprite: cross ? sprites[ci].star : sprites[ci].dot
+      };
+    });
+
+    // Delta-time driven animation so frame rate dips never cause jerky jumps.
+    let lastTs = performance.now();
+    let elapsed = 0;
+
+    const draw = (ts) => {
       if (!gateEl || !document.body.contains(canvas)) {
         window.removeEventListener("resize", onResize);
         return;
       }
-      t += 0.016;
+      const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+      lastTs = ts;
+      elapsed += dt;
+
       ctx.clearRect(0, 0, w, h);
 
       const waving = state.gatePhase === "waving";
-      const waveElapsed = waving ? (performance.now() - glitterWaveStart) / 1000 : 0;
+      const waveT = waving ? Math.min(1, (ts - glitterWaveStart) / 1350) : 0;
+      // Smooth easeOutCubic for the wave surge.
+      const waveEase = 1 - Math.pow(1 - waveT, 3);
 
-      // Flowing translucent ocean/cyan silk waves
+      // Flowing translucent ocean/cyan silk waves (coarser step = fast GPU raster).
+      const step = Math.max(36, Math.round(w / 28));
       for (let i = 0; i < 3; i++) {
-        ctx.save();
         ctx.beginPath();
+        const idleY = h * (0.36 + i * 0.23) + Math.sin(elapsed * (0.55 + i * 0.14) + i) * 28;
         const baseY = waving
-          ? h * (1.14 - Math.min(1.48, waveElapsed * 0.96)) + i * 68
-          : h * (0.34 + i * 0.24) + Math.sin(t * (0.55 + i * 0.14) + i) * 34;
-        const amp = waving ? 62 + i * 20 : 28 + i * 10;
-        const freq = 0.003 + i * 0.00075;
+          ? idleY - waveEase * (h * 1.15) + i * 42
+          : idleY;
+        const amp = waving ? 48 + i * 14 : 24 + i * 9;
+        const freq = 0.003 + i * 0.0007;
+
         ctx.moveTo(0, h);
-        for (let x = 0; x <= w; x += 26) {
-          const y = baseY + Math.sin(x * freq + t * (1.15 + i * 0.35) + i * 1.7) * amp;
+        for (let x = 0; x <= w + step; x += step) {
+          const y = baseY + Math.sin(x * freq + elapsed * (1.2 + i * 0.35) + i * 1.7) * amp;
           ctx.lineTo(x, y);
         }
         ctx.lineTo(w, h);
         ctx.closePath();
 
-        const grad = ctx.createLinearGradient(0, baseY - amp, w, baseY + 190);
-        if (waving) {
-          grad.addColorStop(0, `rgba(186, 230, 253, ${0.36 - i * 0.07})`);
-          grad.addColorStop(0.5, `rgba(14, 165, 233, ${0.34 - i * 0.06})`);
-          grad.addColorStop(1, "rgba(37, 99, 235, 0.08)");
-        } else {
-          grad.addColorStop(0, `rgba(56, 189, 248, ${0.13 - i * 0.028})`);
-          grad.addColorStop(0.5, `rgba(37, 99, 235, ${0.09 - i * 0.02})`);
-          grad.addColorStop(1, "rgba(29, 78, 216, 0.02)");
-        }
-        ctx.fillStyle = grad;
+        ctx.fillStyle = waving
+          ? `rgba(${i === 0 ? "186,230,253" : i === 1 ? "56,189,248" : "14,165,233"}, ${(0.28 - i * 0.05).toFixed(2)})`
+          : `rgba(${i === 0 ? "56,189,248" : i === 1 ? "37,99,235" : "29,78,216"}, ${(0.11 - i * 0.022).toFixed(3)})`;
         ctx.fill();
-        ctx.restore();
       }
 
-      // Twinkling crystalline glitter sparkles
-      for (const p of particles) {
-        p.phase += waving ? p.twinkleSpeed * 2.5 : p.twinkleSpeed;
-        const speedBoost = waving ? 4 : 1;
-        const wavePull = waving ? Math.sin(p.x * 0.01 + t * 5.2) * 2.4 : 0;
-        p.x += p.vx * speedBoost;
-        p.y += p.vy * speedBoost + wavePull * 0.35;
+      // Fast sprite-based glitter particles (zero shadowBlur overhead).
+      const speedMul = waving ? 1 + waveEase * 2.8 : 1;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.phase += p.twinkleSpeed * (waving ? 1.9 : 1) * dt;
+        p.x += p.vx * 60 * speedMul * dt;
+        p.y += p.vy * 60 * speedMul * dt;
 
-        if (p.y < -12) {
-          p.y = h + 12;
+        if (p.y < -24) {
+          p.y = h + 20;
           p.x = Math.random() * w;
         }
-        if (p.x < -12) p.x = w + 12;
-        if (p.x > w + 12) p.x = -12;
+        if (p.x < -24) p.x = w + 20;
+        if (p.x > w + 24) p.x = -20;
 
-        const alpha = (0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(p.phase), 2)) * (waving ? 1 : 0.92);
-        const radius = p.r * (0.75 + 0.55 * Math.sin(p.phase));
-
-        ctx.save();
-        ctx.fillStyle = `rgba(${p.color}, ${alpha.toFixed(3)})`;
-        ctx.shadowColor = `rgba(${p.color}, ${(alpha * 0.85).toFixed(3)})`;
-        ctx.shadowBlur = p.cross ? 16 : 8;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (p.cross && alpha > 0.52) {
-          const spike = radius * 3.6;
-          ctx.strokeStyle = `rgba(${p.color}, ${(alpha * 0.92).toFixed(3)})`;
-          ctx.lineWidth = 0.9;
-          ctx.beginPath();
-          ctx.moveTo(p.x - spike, p.y);
-          ctx.lineTo(p.x + spike, p.y);
-          ctx.moveTo(p.x, p.y - spike);
-          ctx.lineTo(p.x, p.y + spike);
-          ctx.stroke();
-        }
-        ctx.restore();
+        const pulse = 0.5 + 0.5 * Math.sin(p.phase);
+        const alpha = (0.3 + 0.7 * pulse * pulse) * (waving ? 1 : 0.9);
+        const s = p.size * (0.8 + 0.32 * pulse);
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(p.sprite, p.x - s * 0.5, p.y - s * 0.5, s, s);
       }
+      ctx.globalAlpha = 1;
 
       glitterRaf = requestAnimationFrame(draw);
     };
@@ -154,25 +184,42 @@
   }
 
   function triggerWaveUnlock() {
-    if (state.gatePhase !== "open") return;
-    state.gatePhase = "waving";
-    glitterWaveStart = performance.now();
-    updateGateContent();
+    if (waveTriggered || state.gatePhase !== "open") return;
+    waveTriggered = true;
 
-    clearTimeout(waveTimer);
-    waveTimer = setTimeout(() => {
-      if (gateEl) {
-        gateEl.classList.add("sp-gate-exit");
-      }
-      setTimeout(() => {
-        state.gatePhase = "closed";
-        if (glitterRaf) cancelAnimationFrame(glitterRaf);
-        if (gateEl) {
-          gateEl.remove();
-          gateEl = null;
-        }
-      }, 620);
-    }, 1500);
+    // Update existing stage DOM in place (avoids innerHTML reflow right before animation).
+    if (gateEl) {
+      const sub = gateEl.querySelector(".sp-stage-sub");
+      const pct = gateEl.querySelector(".sp-stage-pct");
+      const fill = gateEl.querySelector(".sp-stage-line-fill");
+      const status = gateEl.querySelector(".sp-stage-status");
+      if (sub) sub.textContent = "Ready. Opening workspace...";
+      if (pct) pct.innerHTML = "100<small>%</small>";
+      if (fill) fill.style.width = "100%";
+      if (status) status.textContent = "Launching...";
+    }
+
+    // Let the worker finish releasing memory and settle for 2 frames before starting the wave.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        state.gatePhase = "waving";
+        glitterWaveStart = performance.now();
+        if (gateEl) gateEl.classList.add("sp-gate-waving");
+
+        clearTimeout(waveTimer);
+        waveTimer = setTimeout(() => {
+          if (gateEl) gateEl.classList.add("sp-gate-exit");
+          setTimeout(() => {
+            state.gatePhase = "closed";
+            if (glitterRaf) cancelAnimationFrame(glitterRaf);
+            if (gateEl) {
+              gateEl.remove();
+              gateEl = null;
+            }
+          }, 560);
+        }, 1250);
+      });
+    });
   }
 
   function syncSidebarBadge(text) {
@@ -202,14 +249,14 @@
         } else if (state.status === "error") {
           syncSidebarBadge("Qwen 2.5 · Retry needed");
         }
-        updateGateContent();
+        updateGateProgressInPlace();
         return;
       }
       if (data.type === "result" && pending.has(data.id)) {
         const { resolve, cacheKey } = pending.get(data.id);
         pending.delete(data.id);
         if (cacheKey) responseCache.set(cacheKey, data.text);
-        syncSidebarBadge(`Qwen 2.5 · Ready`);
+        syncSidebarBadge("Qwen 2.5 · Ready");
         resolve(data.text);
         return;
       }
@@ -317,6 +364,26 @@
     updateGateContent();
   }
 
+  // Lightweight in-place text/width update during loading (no DOM teardown).
+  function updateGateProgressInPlace() {
+    if (!gateEl || state.gatePhase !== "open") return;
+    if (state.status !== "loading") {
+      updateGateContent();
+      return;
+    }
+    const pctEl = gateEl.querySelector(".sp-stage-pct");
+    const fillEl = gateEl.querySelector(".sp-stage-line-fill");
+    const statusEl = gateEl.querySelector(".sp-stage-status");
+    if (!pctEl || !fillEl || !statusEl) {
+      updateGateContent();
+      return;
+    }
+    const pct = Math.max(0, Math.min(100, state.progress || 0));
+    pctEl.innerHTML = `${pct}<small>%</small>`;
+    fillEl.style.width = `${Math.max(4, pct)}%`;
+    statusEl.textContent = state.detail || "Downloading Qwen 2.5...";
+  }
+
   function updateGateContent() {
     if (!gateEl || state.gatePhase === "closed") return;
     const stage = gateEl.querySelector("#sp-gate-stage");
@@ -326,8 +393,6 @@
     const isLoading = state.status === "loading";
     const isError = state.status === "error";
     const pct = Math.max(0, Math.min(100, isWaving ? 100 : state.progress || 0));
-
-    gateEl.classList.toggle("sp-gate-waving", isWaving);
 
     stage.innerHTML = `
       <h1 class="sp-stage-title">StudyPlan <span>AI</span></h1>
