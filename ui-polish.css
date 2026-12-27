@@ -262,12 +262,12 @@ main > div > div:first-child[style*="linear-gradient"] {
   background: linear-gradient(148deg, #04122b 0%, #0b3478 38%, #0284c7 76%, #1d4ed8 100%);
   will-change: opacity, transform;
   transform: translate3d(0, 0, 0);
-  transition: opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1), transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #qwen-launch-gate.sp-gate-exit {
   opacity: 0;
-  transform: translate3d(0, -14px, 0) scale(1.03);
+  transform: translate3d(0, -10px, 0) scale(1.02);
   pointer-events: none;
 }
 

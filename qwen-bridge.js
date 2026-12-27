@@ -1,5 +1,6 @@
 (() => {
   const ORIGINAL_FETCH = window.fetch.bind(window);
+  const MODEL_READY_KEY = "sp_qwen_model_cached_v1";
   let worker = null;
   let reqCounter = 0;
   const pending = new Map();
@@ -19,7 +20,53 @@
   let glitterWaveStart = 0;
   let waveTriggered = false;
 
-  // Build reusable glowing sprite canvases once so every frame is pure GPU-friendly drawImage (no shadowBlur lag).
+  // Check if the Qwen model is genuinely already cached on this device.
+  async function isModelAlreadyCached() {
+    let flagged = false;
+    try {
+      flagged = window.localStorage.getItem(MODEL_READY_KEY) === "1";
+    } catch {
+      flagged = false;
+    }
+
+    // Verify with the browser Cache API when available so clearing storage resets the gate cleanly.
+    if ("caches" in window) {
+      try {
+        const names = await window.caches.keys();
+        const hasTfCache = names.some((n) => n.toLowerCase().includes("transformers"));
+        if (hasTfCache) {
+          const cache = await window.caches.open(
+            names.find((n) => n.toLowerCase().includes("transformers"))
+          );
+          const keys = await cache.keys();
+          const hasWeights = keys.some((req) =>
+            req.url.includes("Qwen2.5-0.5B-Instruct") && req.url.includes(".onnx")
+          );
+          if (hasWeights) {
+            try { window.localStorage.setItem(MODEL_READY_KEY, "1"); } catch {}
+            return true;
+          }
+          // Cache exists but weights were cleared — reset stale flag.
+          if (flagged) {
+            try { window.localStorage.removeItem(MODEL_READY_KEY); } catch {}
+          }
+          return false;
+        }
+      } catch {
+        // Fall through to localStorage flag if Cache API is restricted.
+      }
+    }
+
+    return flagged;
+  }
+
+  function markModelCached() {
+    try {
+      window.localStorage.setItem(MODEL_READY_KEY, "1");
+    } catch {}
+  }
+
+  // Reusable glowing sprite canvases so every frame is pure GPU-friendly drawImage (zero shadowBlur lag).
   function createGlowSprite(rgb, size, withCross) {
     const c = document.createElement("canvas");
     c.width = size;
@@ -49,7 +96,6 @@
     return c;
   }
 
-  // Smooth 60fps blue glitter & silk shimmer canvas.
   function startGlitterCanvas(canvas) {
     if (!canvas) return;
     const ctx = canvas.getContext("2d", { alpha: true });
@@ -93,7 +139,7 @@
       star: createGlowSprite(rgb, 36, true)
     }));
 
-    const count = Math.min(130, Math.max(70, Math.floor((window.innerWidth * window.innerHeight) / 10000)));
+    const count = Math.min(120, Math.max(64, Math.floor((window.innerWidth * window.innerHeight) / 10500)));
     const particles = Array.from({ length: count }, () => {
       const ci = Math.floor(Math.random() * palette.length);
       const cross = Math.random() < 0.24;
@@ -109,7 +155,6 @@
       };
     });
 
-    // Delta-time driven animation so frame rate dips never cause jerky jumps.
     let lastTs = performance.now();
     let elapsed = 0;
 
@@ -125,19 +170,15 @@
       ctx.clearRect(0, 0, w, h);
 
       const waving = state.gatePhase === "waving";
-      const waveT = waving ? Math.min(1, (ts - glitterWaveStart) / 1350) : 0;
-      // Smooth easeOutCubic for the wave surge.
+      const waveT = waving ? Math.min(1, (ts - glitterWaveStart) / 620) : 0;
       const waveEase = 1 - Math.pow(1 - waveT, 3);
 
-      // Flowing translucent ocean/cyan silk waves (coarser step = fast GPU raster).
-      const step = Math.max(36, Math.round(w / 28));
+      const step = Math.max(38, Math.round(w / 26));
       for (let i = 0; i < 3; i++) {
         ctx.beginPath();
         const idleY = h * (0.36 + i * 0.23) + Math.sin(elapsed * (0.55 + i * 0.14) + i) * 28;
-        const baseY = waving
-          ? idleY - waveEase * (h * 1.15) + i * 42
-          : idleY;
-        const amp = waving ? 48 + i * 14 : 24 + i * 9;
+        const baseY = waving ? idleY - waveEase * (h * 1.2) + i * 38 : idleY;
+        const amp = waving ? 44 + i * 12 : 24 + i * 9;
         const freq = 0.003 + i * 0.0007;
 
         ctx.moveTo(0, h);
@@ -154,11 +195,10 @@
         ctx.fill();
       }
 
-      // Fast sprite-based glitter particles (zero shadowBlur overhead).
-      const speedMul = waving ? 1 + waveEase * 2.8 : 1;
+      const speedMul = waving ? 1 + waveEase * 3.2 : 1;
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        p.phase += p.twinkleSpeed * (waving ? 1.9 : 1) * dt;
+        p.phase += p.twinkleSpeed * (waving ? 2 : 1) * dt;
         p.x += p.vx * 60 * speedMul * dt;
         p.y += p.vy * 60 * speedMul * dt;
 
@@ -183,43 +223,49 @@
     glitterRaf = requestAnimationFrame(draw);
   }
 
-  function triggerWaveUnlock() {
+  // Fast, non-blocking unlock: immediately allows clicks through and clears the gate in ~0.55s.
+  function triggerWaveUnlock(instant = false) {
     if (waveTriggered || state.gatePhase !== "open") return;
     waveTriggered = true;
 
-    // Update existing stage DOM in place (avoids innerHTML reflow right before animation).
-    if (gateEl) {
+    if (!gateEl) {
+      state.gatePhase = "closed";
+      return;
+    }
+
+    // Immediately stop blocking pointer events so the workspace feels instant.
+    gateEl.style.pointerEvents = "none";
+
+    if (!instant) {
       const sub = gateEl.querySelector(".sp-stage-sub");
       const pct = gateEl.querySelector(".sp-stage-pct");
       const fill = gateEl.querySelector(".sp-stage-line-fill");
       const status = gateEl.querySelector(".sp-stage-status");
-      if (sub) sub.textContent = "Ready. Opening workspace...";
+      if (sub) sub.textContent = "Ready.";
       if (pct) pct.innerHTML = "100<small>%</small>";
       if (fill) fill.style.width = "100%";
-      if (status) status.textContent = "Launching...";
+      if (status) status.textContent = "Entering workspace...";
     }
 
-    // Let the worker finish releasing memory and settle for 2 frames before starting the wave.
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        state.gatePhase = "waving";
-        glitterWaveStart = performance.now();
-        if (gateEl) gateEl.classList.add("sp-gate-waving");
+    state.gatePhase = "waving";
+    glitterWaveStart = performance.now();
+    gateEl.classList.add("sp-gate-waving");
 
-        clearTimeout(waveTimer);
-        waveTimer = setTimeout(() => {
-          if (gateEl) gateEl.classList.add("sp-gate-exit");
-          setTimeout(() => {
-            state.gatePhase = "closed";
-            if (glitterRaf) cancelAnimationFrame(glitterRaf);
-            if (gateEl) {
-              gateEl.remove();
-              gateEl = null;
-            }
-          }, 560);
-        }, 1250);
-      });
-    });
+    const exitDelay = instant ? 60 : 280;
+    const removeDelay = instant ? 380 : 620;
+
+    clearTimeout(waveTimer);
+    waveTimer = setTimeout(() => {
+      if (gateEl) gateEl.classList.add("sp-gate-exit");
+      setTimeout(() => {
+        state.gatePhase = "closed";
+        if (glitterRaf) cancelAnimationFrame(glitterRaf);
+        if (gateEl) {
+          gateEl.remove();
+          gateEl = null;
+        }
+      }, removeDelay);
+    }, exitDelay);
   }
 
   function syncSidebarBadge(text) {
@@ -239,11 +285,14 @@
         if (data.detail) state.detail = data.detail;
 
         if (state.status === "ready") {
+          markModelCached();
           syncSidebarBadge(`Qwen 2.5 · Ready (${state.backend.includes("GPU") ? "WebGPU" : "WASM"})`);
           if (state.gatePhase === "open") {
-            triggerWaveUnlock();
+            triggerWaveUnlock(false);
             return;
           }
+        } else if (state.status === "loading" && state.gatePhase === "closed") {
+          syncSidebarBadge(`Qwen 2.5 · Loading ${state.progress || ""}%`.trim());
         } else if (state.status === "generating") {
           syncSidebarBadge("Qwen 2.5 · Generating...");
         } else if (state.status === "error") {
@@ -256,7 +305,7 @@
         const { resolve, cacheKey } = pending.get(data.id);
         pending.delete(data.id);
         if (cacheKey) responseCache.set(cacheKey, data.text);
-        syncSidebarBadge("Qwen 2.5 · Ready");
+        syncSidebarBadge(`Qwen 2.5 · Ready (${state.backend.includes("GPU") ? "WebGPU" : "WASM"})`);
         resolve(data.text);
         return;
       }
@@ -364,7 +413,6 @@
     updateGateContent();
   }
 
-  // Lightweight in-place text/width update during loading (no DOM teardown).
   function updateGateProgressInPlace() {
     if (!gateEl || state.gatePhase !== "open") return;
     if (state.status !== "loading") {
@@ -396,7 +444,7 @@
 
     stage.innerHTML = `
       <h1 class="sp-stage-title">StudyPlan <span>AI</span></h1>
-      <p class="sp-stage-sub">${isWaving ? "Ready. Opening workspace..." : "Focus sharper. Study locally."}</p>
+      <p class="sp-stage-sub">${isWaving ? "Ready." : "Focus sharper. Study locally."}</p>
 
       ${isLoading || isWaving ? `
         <div class="sp-stage-progress">
@@ -404,7 +452,7 @@
           <div class="sp-stage-line">
             <div class="sp-stage-line-fill" style="width:${Math.max(4, pct)}%;"></div>
           </div>
-          <div class="sp-stage-status">${escapeHtml(isWaving ? "Launching..." : (state.detail || "Downloading Qwen 2.5..."))}</div>
+          <div class="sp-stage-status">${escapeHtml(isWaving ? "Entering workspace..." : (state.detail || "Downloading Qwen 2.5..."))}</div>
         </div>
       ` : `
         ${isError ? `<div class="sp-stage-error">${escapeHtml(state.detail)}</div>` : ""}
@@ -418,5 +466,16 @@
     stage.querySelector("#qwen-gate-download-btn")?.addEventListener("click", startModelDownload);
   }
 
-  window.addEventListener("DOMContentLoaded", ensureGateMounted);
+  // On load: skip the Download screen completely if Qwen is already cached, and warm it silently in the background.
+  window.addEventListener("DOMContentLoaded", async () => {
+    const cached = await isModelAlreadyCached();
+    if (cached) {
+      state.gatePhase = "closed";
+      waveTriggered = true;
+      syncSidebarBadge("Qwen 2.5 · Loading cache...");
+      getWorker().postMessage({ type: "prepare" });
+      return;
+    }
+    ensureGateMounted();
+  });
 })();
