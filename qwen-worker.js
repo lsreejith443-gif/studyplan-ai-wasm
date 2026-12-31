@@ -7,6 +7,7 @@ const IS_LOCAL_HOST =
   self.location.hostname === "127.0.0.1" ||
   self.location.hostname === "[::1]";
 
+let gpuFailed = false;
 let activeBackendLabel = "WebAssembly (CPU)";
 let activeDtype = "q4";
 
@@ -36,13 +37,14 @@ self.fetch = async (input, init) => {
 
 let loadingPromise = null;
 let generatorInstance = null;
-let TextStreamerClass = null;
+
 
 async function detectWebGPU() {
   try {
     if (!("gpu" in self.navigator) || !self.navigator.gpu) return false;
-    const adapter = await self.navigator.gpu.requestAdapter();
-    return Boolean(adapter);
+    const adapter = await self.navigator.gpu.requestAdapter({ powerPreference: "high-performance" })
+      || await self.navigator.gpu.requestAdapter();
+    return !!adapter && !adapter.isFallbackAdapter && !adapter.info?.isFallbackAdapter;
   } catch {
     return false;
   }
@@ -75,40 +77,23 @@ async function loadModel() {
       type: "progress",
       status: "loading",
       progress: 5,
-      detail: "Detecting fastest AI backend (WebGPU / WebAssembly)..."
+      detail: "Preparing local AI..."
     });
 
-    const [{ pipeline, env, TextStreamer }, gpuAvailable, localModelAvailable] = await Promise.all([
+    const [{ pipeline, env }, gpuAvailable] = await Promise.all([
       loadTransformers(),
-      detectWebGPU(),
-      hasLocalOnnx()
+      gpuFailed ? false : detectWebGPU()
     ]);
 
-    TextStreamerClass = TextStreamer || null;
+
     env.allowLocalModels = false;
     env.useBrowserCache = true;
     env.backends.onnx.wasm.numThreads = 1;
 
-    // Choose the fastest reliable backend for the user's device:
-    // 1. On localhost with local qwen-int8.onnx -> instant local load (zero download).
-    // 2. Otherwise, WebGPU (5-15x faster than CPU) if supported.
-    // 3. Otherwise, fast quantized Q4 on WebAssembly CPU.
-    let device = "wasm";
-    let dtype = localModelAvailable ? "int8" : "q4";
-
-    if (!localModelAvailable && gpuAvailable) {
-      device = "webgpu";
-      dtype = "q4";
-      activeBackendLabel = "WebGPU (GPU Accelerated)";
-    } else if (localModelAvailable) {
-      device = "wasm";
-      dtype = "int8";
-      activeBackendLabel = "WebAssembly (Local Disk)";
-    } else {
-      device = "wasm";
-      dtype = "q4";
-      activeBackendLabel = "WebAssembly (Fast Q4)";
-    }
+    // A disk copy is an optimization for CPU fallback, never a reason to skip WebGPU.
+    let device = gpuAvailable ? "webgpu" : "wasm";
+    let dtype = !gpuAvailable && await hasLocalOnnx() ? "int8" : "q4";
+    activeBackendLabel = gpuAvailable ? "WebGPU" : "WebAssembly (CPU)";
     activeDtype = dtype;
 
     const makeProgressCallback = () => (info) => {
@@ -129,7 +114,7 @@ async function loadModel() {
       }
       self.postMessage({
         type: "progress",
-        status: info.status === "ready" ? "ready" : "loading",
+        status: "loading",
         progress: pct,
         backend: activeBackendLabel,
         detail
@@ -147,18 +132,19 @@ async function loadModel() {
     } catch (firstErr) {
       // Automatic fallback from WebGPU -> WASM if GPU driver fails.
       if (device === "webgpu") {
-        activeBackendLabel = "WebAssembly (Fast Q4 Fallback)";
-        activeDtype = "q4";
+        gpuFailed = true;
+        activeBackendLabel = "WebAssembly (CPU)";
+        activeDtype = await hasLocalOnnx() ? "int8" : "q4";
         self.postMessage({
           type: "progress",
           status: "loading",
           progress: 10,
           backend: activeBackendLabel,
-          detail: "WebGPU unavailable on this device — switching to fast WebAssembly Q4..."
+          detail: "WebGPU unavailable on this device — switching to WebAssembly..."
         });
         generator = await pipeline("text-generation", MODEL_ID, {
           device: "wasm",
-          dtype: "q4",
+          dtype: activeDtype,
           revision: MODEL_REVISION,
           progress_callback: makeProgressCallback()
         });
@@ -197,7 +183,12 @@ function cleanOutput(text) {
     .trim();
 }
 
-self.addEventListener("message", async ({ data }) => {
+let queue = Promise.resolve();
+self.addEventListener("message", ({ data }) => {
+  queue = queue.then(() => handle(data));
+});
+
+async function handle(data) {
   if (!data) return;
 
   if (data.type === "prepare") {
@@ -212,7 +203,7 @@ self.addEventListener("message", async ({ data }) => {
   if (data.type === "generate") {
     const { id, topic, rawPrompt } = data;
     try {
-      const generator = await loadModel();
+      let generator = await loadModel();
       const shortTopic = (topic || "topic").slice(0, 36);
       const startedAt = performance.now();
 
@@ -241,42 +232,26 @@ self.addEventListener("message", async ({ data }) => {
         }
       ];
 
-      let streamed = "";
-      const streamer = TextStreamerClass
-        ? new TextStreamerClass(generator.tokenizer, {
-            skip_prompt: true,
-            skip_special_tokens: true,
-            callback_function: (chunk) => {
-              streamed += chunk;
-              self.postMessage({
-                type: "progress",
-                status: "generating",
-                progress: 100,
-                backend: activeBackendLabel,
-                detail: `Generating "${shortTopic}"...`,
-                streamText: cleanOutput(streamed).slice(-260)
-              });
-            }
-          })
-        : undefined;
+      const generate = async () => {
+        const [result] = await generator(messages, {
+          max_new_tokens: 220, do_sample: false, repetition_penalty: 1.06
+        });
+        const output = result?.generated_text;
+        const text = cleanOutput(Array.isArray(output) ? output.at(-1)?.content : output);
+        if (!text) throw new Error("Empty model response");
+        return text;
+      };
 
-      const [result] = await generator(messages, {
-        max_new_tokens: 220,
-        do_sample: false,
-        repetition_penalty: 1.06,
-        ...(streamer ? { streamer } : {})
-      });
-
-      const generated = result?.generated_text;
-      const lastMsg = Array.isArray(generated)
-        ? generated[generated.length - 1]?.content
-        : typeof generated === "string"
-          ? generated
-          : streamed;
-
-      const text = cleanOutput(lastMsg);
-      if (!text) {
-        throw new Error("The local Qwen model returned an empty response.");
+      let text;
+      try {
+        text = await generate();
+      } catch (error) {
+        if (activeBackendLabel !== "WebGPU") throw error;
+        gpuFailed = true;
+        generatorInstance = loadingPromise = null;
+        try { await generator.dispose?.(); } catch {}
+        generator = await loadModel();
+        text = await generate();
       }
 
       const elapsedSec = ((performance.now() - startedAt) / 1000).toFixed(1);
@@ -304,4 +279,4 @@ self.addEventListener("message", async ({ data }) => {
       });
     }
   }
-});
+}

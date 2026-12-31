@@ -1,5 +1,5 @@
-const CACHE = "studyplan-wasm-v9";
-const SHELL = ["./", "./index.html", "./qwen-bridge.js?v=6", "./qwen-worker.js", "./ui-polish.css?v=6"];
+const CACHE = "studyplan-gpu-v10";
+const SHELL = ["./", "./index.html", "./qwen-bridge.js?v=10", "./qwen-worker.js?v=10", "./ui-polish.css?v=6"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
@@ -27,6 +27,6 @@ self.addEventListener("fetch", (event) => {
         caches.open(CACHE).then((cache) => cache.put(event.request, copy));
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
+      .catch(() => caches.open(CACHE).then(async cache => (await cache.match(event.request)) || (event.request.mode === "navigate" ? cache.match("./index.html") : Response.error())))
   );
 });

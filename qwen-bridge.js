@@ -270,12 +270,14 @@
 
   function syncSidebarBadge(text) {
     const badgeSub = document.querySelector(".sp-sidebar-badge p:last-child");
+    const indicator = document.querySelector("#sp-backend");
+    if (indicator) indicator.textContent = text;
     if (badgeSub && text) badgeSub.textContent = text;
   }
 
   function getWorker() {
     if (worker) return worker;
-    worker = new Worker(new URL("./qwen-worker.js", window.location.href), { type: "module" });
+    worker = new Worker(new URL("./qwen-worker.js?v=10", window.location.href), { type: "module" });
     worker.addEventListener("message", ({ data }) => {
       if (!data) return;
       if (data.type === "progress") {
@@ -294,7 +296,7 @@
         } else if (state.status === "loading" && state.gatePhase === "closed") {
           syncSidebarBadge(`Qwen 2.5 · Loading ${state.progress || ""}%`.trim());
         } else if (state.status === "generating") {
-          syncSidebarBadge("Qwen 2.5 · Generating...");
+          syncSidebarBadge(`Qwen 2.5 · ${state.backend} · Generating...`);
         } else if (state.status === "error") {
           syncSidebarBadge("Qwen 2.5 · Retry needed");
         }
@@ -316,6 +318,8 @@
       }
     });
     worker.addEventListener("error", (err) => {
+      worker?.terminate();
+      worker = null;
       state.status = "error";
       state.detail = err.message || "Web Worker error.";
       updateGateContent();
@@ -444,7 +448,7 @@
 
     stage.innerHTML = `
       <h1 class="sp-stage-title">StudyPlan <span>AI</span></h1>
-      <p class="sp-stage-sub">${isWaving ? "Ready." : "Focus sharper. Study locally."}</p>
+      <p class="sp-stage-sub">${isWaving ? "Ready." : "WebGPU first · WebAssembly fallback"}</p>
 
       ${isLoading || isWaving ? `
         <div class="sp-stage-progress">
@@ -460,14 +464,29 @@
           <span class="sp-gate-btn-shimmer" aria-hidden="true"></span>
           <span>${isError ? "Try Again" : "Download Qwen & Start"}</span>
         </button>
+        <p style="margin-top:14px;color:white">First download up to 786 MB</p>
+        <button id="skip-ai" style="color:white;text-decoration:underline;padding:10px">Continue without loading AI</button>
       `}
     `;
 
+    stage.querySelector("#skip-ai")?.addEventListener("click", () => triggerWaveUnlock(true));
     stage.querySelector("#qwen-gate-download-btn")?.addEventListener("click", startModelDownload);
   }
 
   // On load: skip the Download screen completely if Qwen is already cached, and warm it silently in the background.
   window.addEventListener("DOMContentLoaded", async () => {
+    const indicator = document.createElement("small");
+    indicator.id = "sp-backend";
+    indicator.style.cssText = "display:block;margin:8px 0;color:inherit;font-size:12px";
+    const mount = () => {
+      const title = [...document.querySelectorAll("h2")].find(h => h.textContent.includes("learn or summarize"));
+      if (title && !indicator.isConnected) {
+        indicator.textContent = "Local Qwen · " + state.backend + " · " + state.status;
+        title.after(indicator);
+      }
+    };
+    new MutationObserver(mount).observe(document.querySelector("#root"), {childList:true,subtree:true});
+    mount();
     const cached = await isModelAlreadyCached();
     if (cached) {
       state.gatePhase = "closed";

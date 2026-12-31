@@ -1,7 +1,7 @@
 {
   "name": "StudyPlan AI",
   "short_name": "StudyPlan",
-  "description": "A focused student planner with tasks, notes, and local Qwen WebAssembly study guides.",
+  "description": "A focused student planner with tasks, notes, and local Qwen WebGPU / WebAssembly study guides.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#F5F6FB",
